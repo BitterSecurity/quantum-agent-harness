@@ -1,5 +1,8 @@
 # Releasing Quantum Agent Harness
 
+Start a release only after the maintainer explicitly chooses the version.
+Ordinary feature pull requests leave the workspace version and release tags unchanged.
+
 The release tag must point to the source revision used for the crate. Create
 the GitHub release only after the crates.io upload succeeds. You cannot replace
 a published crate version, so inspect the package before uploading it.
