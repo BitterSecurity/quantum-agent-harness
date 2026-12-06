@@ -1027,14 +1027,15 @@ pub fn shell_tool(backend: BackendRef) -> Result<ToolRef, Fail> {
     }
     Ok(crate::agents::with_description(
         execute_tool(backend),
-        "Run a shell command through the application's backend. The backend controls the working directory, permissions, isolation, and command timeout. Output includes the exit code and may be truncated.".into(),
+        "Run a shell command through the application's backend. The application must enforce any required permissions and isolation. Output includes the exit code and may be truncated.".into(),
     ))
 }
 
 /// The `files` channel (`DeltaChannel(_file_data_delta_reducer, snapshot_frequency=50)`).
 impl FilesystemMiddleware {
-    /// Apply file permissions. The full tool set rejects an executing backend because
-    /// these rules cannot restrict `execute`. The core set does not include `execute`.
+    /// Apply file permissions. With nonempty unscoped rules, the full tool set rejects an
+    /// executing backend because file rules cannot restrict `execute`. The core set does not
+    /// include `execute`; its file rules do not restrict a separately registered shell tool.
     pub fn with_permissions(
         mut self,
         rules: Vec<perm::FilesystemPermission>,

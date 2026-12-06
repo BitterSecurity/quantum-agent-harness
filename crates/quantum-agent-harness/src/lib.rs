@@ -1,22 +1,15 @@
 //! Quantum Agent Harness is a Rust library for building agents on Quantum Agent.
-//! Its agent design was inspired by [Deep Agents](https://github.com/langchain-ai/deepagents).
 //!
 //! [`create_quantum_agent`] builds a model loop with the tools and middleware you supply.
 //! It adds no tools by default. [`create_quantum_agent_preset`] is a preassembled example with
 //! file tools, sub-agents, and context summarization.
-//! It has no planning tool by default. [`TodoListMiddleware`] in
-//! [`QuantumAgentOpts::middleware`] adds `write_todos`. The modules map to familiar
-//! Deep Agents 0.7.41 APIs:
+//! The preset has no planning tool by default. [`TodoListMiddleware`] in
+//! [`QuantumAgentOpts::middleware`] adds `write_todos`.
 //!
-//! - [`graph`] (`deepagents.graph`): [`create_quantum_agent_preset`], [`QuantumAgentOpts`].
-//! - [`backends`] (`deepagents.backends`): where the filesystem tools keep files
-//!   ([`backends::StateBackend`], [`backends::FilesystemBackend`], [`backends::StoreBackend`],
-//!   [`backends::CompositeBackend`], [`backends::LocalShellBackend`], [`backends::SandboxBackend`]).
-//! - [`middleware`] (`deepagents.middleware`).
-//! - [`profiles`] (`deepagents.profiles`).
-//! - [`agents`] (`langchain.agents`): the `create_quantum_agent` loop and its middleware hooks that the
-//!   harness runs on.
-//! - [`prelude`]: the names to build and run an agent, QuantumAgent's prelude included.
+//! Use [`browser`] for an application-owned browser session, [`middleware`] for optional
+//! agent behaviors, and [`backends`] for file and command execution. The agent design was
+//! inspired by [Deep Agents](https://github.com/langchain-ai/deepagents). The repository's
+//! `docs/UPSTREAM.md` maps familiar upstream API names to this crate.
 //!
 //! The Quantum Agent dependencies are re-exported ([`quantum_agent`],
 //! [`quantum_agent_llm`]), so a project can use their types through this crate.

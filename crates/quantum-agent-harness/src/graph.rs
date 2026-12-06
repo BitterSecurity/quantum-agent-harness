@@ -1,7 +1,5 @@
-//! `create_quantum_agent_preset` (`deepagents/graph.py`, 0.7.41) for a `StateBackend` and an
-//! OpenAI-compatible model without a harness profile: the same middleware stacks, in the same
-//! order, for the main agent, the auto-added general-purpose sub-agent and declarative
-//! sub-agents.
+//! The preassembled agent. `create_quantum_agent_preset` installs file tools, a general-purpose
+//! sub-agent, and summarization. The caller may replace the backend and add middleware.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};

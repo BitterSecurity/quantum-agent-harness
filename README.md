@@ -60,7 +60,7 @@ async fn main() -> Result<(), Fail> {
 
 `model_info` supplies the model name, provider, and profile used by middleware. Use `ModelInfo::default()` or fill its fields explicitly for another `ChatModel`, such as `GenericFakeChatModel`. For long runs, use `run_opts()` to raise the recursion limit and `quantum_agent::pregel::invoke` for checkpointing and streaming.
 
-To add shell access, create an executing backend and add `shell_tool(backend)?` to `AgentOpts::tools`. `LocalShellBackend` runs commands on the host and does not isolate them. Use your application's sandbox or permission policy before enabling shell access.
+To add shell access, create an executing backend and add `shell_tool(backend)?` to `AgentOpts::tools`. `LocalShellBackend` runs commands on the host and does not isolate them. The application must enforce its sandbox and command permissions. `FilesystemMiddleware::with_permissions` applies only to file tools, even when the shell tool uses the same backend.
 
 To add browser access, implement `BrowserTransport` for an application-owned session and pass `browser_tool(transport)` in `AgentOpts::tools`. The `browser` tool supports `navigate`, `snapshot`, `click`, and `type_text`. The transport controls credentials, allowed URLs, session isolation, and approvals. The harness limits each model-visible browser result to 16,384 characters. Neither browser nor shell is enabled by `create_quantum_agent` unless you add it.
 
