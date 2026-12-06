@@ -8,7 +8,7 @@ async fn main() -> Result<(), Fail> {
     let model = Arc::new(ChatOpenAi::new(
         OpenAiConfig::new("https://<OpenAI-compatible-server>/v1", "<model>").api_key_file("<key-file>"),
     )?);
-    let agent = Arc::new(create_quantum_agent(
+    let agent = Arc::new(create_quantum_agent_preset(
         model.clone(),
         QuantumAgentOpts {
             system_prompt: Some("You answer questions about the user's notes. Read the files before you answer.".into()),

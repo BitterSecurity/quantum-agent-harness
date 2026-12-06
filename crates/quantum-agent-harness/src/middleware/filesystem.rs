@@ -977,9 +977,19 @@ async fn intercept_large(
     }
 }
 
+/// File tools exposed by [`FilesystemMiddleware`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FileToolSet {
+    /// Read, edit, and write files. Add [`shell_tool`] separately when needed.
+    Core,
+    /// The complete tool set used by the preassembled agent.
+    Full,
+}
+
 /// `FilesystemMiddleware(backend=…)`.
 pub struct FilesystemMiddleware {
     pub backend: BackendRef,
+    tool_set: FileToolSet,
     /// `tool_token_limit_before_evict` (default 20,000; `None` disables eviction).
     pub tool_token_limit_before_evict: Option<usize>,
     /// `custom_tool_descriptions` (e.g. a harness profile's `tool_description_overrides`).
@@ -992,22 +1002,45 @@ impl FilesystemMiddleware {
     pub fn new(backend: BackendRef) -> Self {
         FilesystemMiddleware {
             backend,
+            tool_set: FileToolSet::Full,
             tool_token_limit_before_evict: Some(20000),
             custom_tool_descriptions: Vec::new(),
             permissions: Arc::new(Vec::new()),
         }
     }
+
+    /// Expose only `read_file`, `edit_file`, and `write_file`.
+    pub fn core(backend: BackendRef) -> Self {
+        let mut middleware = Self::new(backend);
+        middleware.tool_set = FileToolSet::Core;
+        middleware
+    }
+}
+
+/// Opt into the `execute` shell tool with an executing backend.
+pub fn shell_tool(backend: BackendRef) -> Result<ToolRef, Fail> {
+    if !backend.supports_execution() {
+        return Err(fail(
+            "ValueError",
+            "The shell tool requires a backend that supports command execution.",
+        ));
+    }
+    Ok(crate::agents::with_description(
+        execute_tool(backend),
+        "Run a shell command through the application's backend. The backend controls the working directory, permissions, isolation, and command timeout. Output includes the exit code and may be truncated.".into(),
+    ))
 }
 
 /// The `files` channel (`DeltaChannel(_file_data_delta_reducer, snapshot_frequency=50)`).
 impl FilesystemMiddleware {
-    /// `_set_permissions`: rules can't cover an executing backend (no `execute` permissions),
-    /// unless every rule path is under a composite route.
+    /// Apply file permissions. The full tool set rejects an executing backend because
+    /// these rules cannot restrict `execute`. The core set does not include `execute`.
     pub fn with_permissions(
         mut self,
         rules: Vec<perm::FilesystemPermission>,
     ) -> Result<Self, Fail> {
-        if !rules.is_empty()
+        if self.tool_set == FileToolSet::Full
+            && !rules.is_empty()
             && self.backend.supports_execution()
             && !perm::all_paths_scoped_to_routes(&rules, &self.backend.route_prefixes())
         {
@@ -1051,7 +1084,12 @@ impl Middleware for FilesystemMiddleware {
     }
     fn tools(&self) -> Vec<ToolRef> {
         let mut t = fs_tools_with(self.backend.clone(), self.permissions.clone());
-        t.push(execute_tool(self.backend.clone()));
+        match self.tool_set {
+            FileToolSet::Core => {
+                t.retain(|tool| matches!(tool.name(), "read_file" | "edit_file" | "write_file"))
+            }
+            FileToolSet::Full => t.push(execute_tool(self.backend.clone())),
+        }
         // `custom_tool_descriptions`: replace a tool's default description
         t.into_iter()
             .map(|tool| match self.custom(tool.name()) {
@@ -1077,7 +1115,7 @@ impl Middleware for FilesystemMiddleware {
     ) -> crate::agents::Fut<'a, Result<ModelResult, Fail>> {
         // `_filter_unsupported_tools_and_apply_prompt`: without execution `execute` is not offered;
         // with it, grep points at `rg` and execute's search guidance follows the visible tools
-        if !self.backend.supports_execution() {
+        if self.tool_set == FileToolSet::Full && !self.backend.supports_execution() {
             req.tools.retain(|t| t.name() != "execute");
         } else {
             let names: Vec<String> = req.tools.iter().map(|t| t.name().to_string()).collect();
@@ -1095,7 +1133,10 @@ impl Middleware for FilesystemMiddleware {
                     {
                         crate::agents::with_description(t.clone(), grep_description_with_execute())
                     }
-                    "execute" if self.custom("execute").is_none() => {
+                    "execute"
+                        if self.custom("execute").is_none()
+                            && t.description() == execute_description(true, true) =>
+                    {
                         crate::agents::with_description(t.clone(), execute_description(g, gl))
                     }
                     _ => t.clone(),
