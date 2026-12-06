@@ -80,6 +80,52 @@ async fn core_files_expose_only_three_tools_and_read_a_file() -> Result<(), Fail
     Ok(())
 }
 
+#[tokio::test]
+async fn core_file_truncation_does_not_recommend_shell() -> Result<(), Fail> {
+    let dir = std::env::temp_dir().join(format!("qah-core-truncation-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("long_rows.txt"),
+        format!("{}\n", "y".repeat(1000)).repeat(100),
+    )
+    .unwrap();
+    let backend: BackendRef = Arc::new(FilesystemBackend::new(&dir, true));
+    let mut filesystem = FilesystemMiddleware::core(backend);
+    filesystem.tool_token_limit_before_evict = None;
+    let model = GenericFakeChatModel::new([
+        messages::ai(
+            "",
+            None,
+            &[ToolCall::new(
+                "read_file",
+                json!({"file_path": "/long_rows.txt"}),
+                "call_1",
+            )],
+        ),
+        json!("Done"),
+    ]);
+    let agent = Arc::new(create_quantum_agent(
+        Arc::new(model),
+        AgentOpts {
+            middleware: vec![Arc::new(filesystem)],
+            ..Default::default()
+        },
+    )?);
+    let out = agent
+        .invoke(json!({"messages": [{"role": "user", "content": "Read the file"}]}))
+        .await?;
+    let history = out.value["messages"].as_array().unwrap();
+    let read = history
+        .iter()
+        .find(|message| messages::msg_type(message) == "tool")
+        .unwrap();
+    let content = messages::content_text(read);
+    assert!(content.contains("Read a smaller section with offset and limit"));
+    assert!(!content.contains("execute(command"));
+    std::fs::remove_dir_all(dir).unwrap();
+    Ok(())
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn shell_requires_explicit_registration() -> Result<(), Fail> {
     let dir = std::env::temp_dir().join(format!("qah-shell-opt-in-{}", std::process::id()));

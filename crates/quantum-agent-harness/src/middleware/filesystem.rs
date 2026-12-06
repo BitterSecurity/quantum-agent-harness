@@ -43,6 +43,7 @@ const GLOB_PATTERN_DESCRIPTION: &str = "Glob pattern to match files (e.g., '*.py
 const GLOB_TRUNCATION_NOTE: &str = "Note: the search stopped early because it hit its time or size limit. The paths above are valid but incomplete. Narrow the search (a more specific pattern or a narrower path) to see the rest.";
 const GREP_TRUNCATION_NOTE: &str = "Note: the search stopped early (it hit its time limit or the maximum match count). The matches above are valid but incomplete. Narrow the search (a more specific pattern or a narrower path), or raise max_count, to see the rest.";
 const READ_FILE_TRUNCATION_MSG: &str = "[Output was truncated due to size limits. The file content is very large. Consider reformatting the file to make it easier to navigate. For example, if this is JSON, use execute(command='jq . {file_path}') to pretty-print it with line breaks. For other formats, you can use appropriate formatting tools to split long lines.]";
+const CORE_READ_FILE_TRUNCATION_MSG: &str = "[Output was truncated due to size limits. Read a smaller section with offset and limit. For long lines, use a formatter if your application provides one.]";
 const NO_LINES_REQUESTED_WARNING: &str = "System reminder: no lines were read because `limit` was {limit}. The file was not inspected and may have contents; retry with `limit` >= 1 to read it.";
 const GREP_LINE_CHAR_LIMIT: usize = 2000;
 const NUM_CHARS_PER_TOKEN: usize = 4;
@@ -168,12 +169,13 @@ fn truncate_paginated_read(
     r: &ReadResult,
     token_limit: usize,
     notices: &[String],
+    truncation_note: &str,
 ) -> String {
     let result = assemble_read(body, &window_fields(r), notices);
     if token_limit == 0 || plen(&result) < NUM_CHARS_PER_TOKEN * token_limit {
         return result;
     }
-    let msg = READ_FILE_TRUNCATION_MSG.replace("{file_path}", file_path);
+    let msg = truncation_note.replace("{file_path}", file_path);
     let threshold = NUM_CHARS_PER_TOKEN * token_limit;
     let mut notes = notices.to_vec();
     notes.push(msg);
@@ -310,6 +312,14 @@ pub fn fs_tools(backend: BackendRef) -> Vec<ToolRef> {
 /// The filesystem tools enforcing `permissions` (deny rules refuse the call; denied results are
 /// dropped from `ls` / `glob` / `grep`).
 pub fn fs_tools_with(backend: BackendRef, rules: perm::Rules) -> Vec<ToolRef> {
+    fs_tools_with_note(backend, rules, READ_FILE_TRUNCATION_MSG)
+}
+
+fn fs_tools_with_note(
+    backend: BackendRef,
+    rules: perm::Rules,
+    truncation_note: &'static str,
+) -> Vec<ToolRef> {
     let token_limit = 20000usize;
     let (r0, r1, r2, r3, r4, r5, r6) = (
         rules.clone(),
@@ -408,7 +418,7 @@ pub fn fs_tools_with(backend: BackendRef, rules: perm::Rules) -> Vec<ToolRef> {
                     r
                 };
                     let notices = if offset < 0 { vec![format!("[Requested offset {offset} is before the start of the file; read from line 1 instead.]")] } else { Vec::new() };
-                    Ok(finish(cx, ok(truncate_paginated_read(&body, &p, &r, token_limit, &notices), &id, "read_file")))
+                    Ok(finish(cx, ok(truncate_paginated_read(&body, &p, &r, token_limit, &notices, truncation_note), &id, "read_file")))
                 }
             },
         )
@@ -1084,7 +1094,11 @@ impl Middleware for FilesystemMiddleware {
         "FilesystemMiddleware".into()
     }
     fn tools(&self) -> Vec<ToolRef> {
-        let mut t = fs_tools_with(self.backend.clone(), self.permissions.clone());
+        let note = match self.tool_set {
+            FileToolSet::Core => CORE_READ_FILE_TRUNCATION_MSG,
+            FileToolSet::Full => READ_FILE_TRUNCATION_MSG,
+        };
+        let mut t = fs_tools_with_note(self.backend.clone(), self.permissions.clone(), note);
         match self.tool_set {
             FileToolSet::Core => {
                 t.retain(|tool| matches!(tool.name(), "read_file" | "edit_file" | "write_file"))
