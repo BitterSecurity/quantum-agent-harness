@@ -59,5 +59,6 @@ the environment to `main` and require release maintainer approval.
 
 After the release PR merges and its checks pass, run **Publish Harness to
 crates.io** on `main`. Enter the approved version and the full release commit
-SHA. The workflow verifies both values and runs a dry run before publishing.
+SHA. The release commit must be the tip of `main` when you start the workflow.
+The workflow verifies both values and runs a dry run before publishing.
 Use the verified release commit for the tag and GitHub release.
