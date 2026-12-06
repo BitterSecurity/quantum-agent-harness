@@ -42,7 +42,7 @@ const GLOB_PATTERN_DESCRIPTION: &str = "Glob pattern to match files (e.g., '*.py
 
 const GLOB_TRUNCATION_NOTE: &str = "Note: the search stopped early because it hit its time or size limit. The paths above are valid but incomplete. Narrow the search (a more specific pattern or a narrower path) to see the rest.";
 const GREP_TRUNCATION_NOTE: &str = "Note: the search stopped early (it hit its time limit or the maximum match count). The matches above are valid but incomplete. Narrow the search (a more specific pattern or a narrower path), or raise max_count, to see the rest.";
-const READ_FILE_TRUNCATION_MSG: &str = "[Output was truncated due to size limits. The file content is very large. Consider reformatting the file to make it easier to navigate. For example, if this is JSON, use execute(command='jq . {file_path}') to pretty-print it with line breaks. For other formats, you can use appropriate formatting tools to split long lines.]";
+const READ_FILE_TRUNCATION_MSG: &str = "[Output was truncated due to size limits. Read a smaller section with offset and limit. For long lines, use a formatter if your application provides one.]";
 const NO_LINES_REQUESTED_WARNING: &str = "System reminder: no lines were read because `limit` was {limit}. The file was not inspected and may have contents; retry with `limit` >= 1 to read it.";
 const GREP_LINE_CHAR_LIMIT: usize = 2000;
 const NUM_CHARS_PER_TOKEN: usize = 4;
@@ -164,7 +164,6 @@ fn source_body(content: &str, r: &ReadResult) -> String {
 /// `_truncate_paginated_read` (char budget `4 * token_limit`).
 fn truncate_paginated_read(
     body: &str,
-    file_path: &str,
     r: &ReadResult,
     token_limit: usize,
     notices: &[String],
@@ -173,10 +172,9 @@ fn truncate_paginated_read(
     if token_limit == 0 || plen(&result) < NUM_CHARS_PER_TOKEN * token_limit {
         return result;
     }
-    let msg = READ_FILE_TRUNCATION_MSG.replace("{file_path}", file_path);
     let threshold = NUM_CHARS_PER_TOKEN * token_limit;
     let mut notes = notices.to_vec();
-    notes.push(msg);
+    notes.push(READ_FILE_TRUNCATION_MSG.to_owned());
     if let (Some(start), Some(end)) = (r.start_line, r.end_line) {
         let rows: Vec<&str> = body.split('\n').collect();
         let mut pos = 0usize;
@@ -408,7 +406,7 @@ pub fn fs_tools_with(backend: BackendRef, rules: perm::Rules) -> Vec<ToolRef> {
                     r
                 };
                     let notices = if offset < 0 { vec![format!("[Requested offset {offset} is before the start of the file; read from line 1 instead.]")] } else { Vec::new() };
-                    Ok(finish(cx, ok(truncate_paginated_read(&body, &p, &r, token_limit, &notices), &id, "read_file")))
+                    Ok(finish(cx, ok(truncate_paginated_read(&body, &r, token_limit, &notices), &id, "read_file")))
                 }
             },
         )
