@@ -36,10 +36,14 @@ checks version changes but has no registry credentials or publish step.
    cannot be overwritten or deleted.
 4. After crates.io shows the version, create an annotated `v<VERSION>` tag on
    the published commit. Create a draft GitHub Release from that tag, add the
-   release notes and any assets, then publish it. If release immutability is
-   enabled for the repository, the published tag and assets cannot be changed.
+   release notes and any assets, then publish it. The repository's immutable
+   release setting locks the published tag and assets.
 5. Check that the tag points to the published commit and compile an isolated
    consumer against the registry version. Record the result in the release notes.
+
+The repository rules block rewriting `release/v*` branches and block rewriting
+or deleting `v*` tags. Verify those rules and immutable releases remain enabled
+before publication.
 
 The [CI workflow](../.github/workflows/ci.yml) runs on PRs, `main`, and manual
 dispatch. It never uploads a crate or creates a tag. GitHub documents
