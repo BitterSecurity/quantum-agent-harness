@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record the verified 0.0.3 publication and registry consumer in [PR #12](https://github.com/BitterSecurity/quantum-agent-harness/pull/12).
+
 ## 0.0.3 (2026-12-08)
 
 Published from [PR #11](https://github.com/BitterSecurity/quantum-agent-harness/pull/11) as [v0.0.3](https://github.com/BitterSecurity/quantum-agent-harness/releases/tag/v0.0.3). A separate Cargo consumer compiled against the registry checksum `431d7bd3143be983d9b5fb263a77f275ceb62994a9826c5e72de44081c5fc116`.
