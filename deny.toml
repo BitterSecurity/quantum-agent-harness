@@ -14,6 +14,11 @@ ignore = [
     # parses SKILL.md front matter in the skills middleware. Replacing serde_yaml
     # changes YAML parsing behavior and needs its own change.
     { id = "RUSTSEC-2024-0449", reason = "unmaintained notice only; replacing serde_yaml needs a separate change" },
+    # libsqlite3-sys is bundled through quantum-agent-checkpoint-sqlite, which
+    # only examples/fs-agent uses, to store its own thread database. The issue
+    # needs an attacker-written database and -wal file pair. The fix requires
+    # rusqlite 0.41 in Quantum Agent, which uses the same ignore.
+    { id = "RUSTSEC-2026-0459", reason = "local attack needing attacker-written SQLite files; fix needs the rusqlite 0.41 upgrade in Quantum Agent" },
 ]
 
 [licenses]
