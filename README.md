@@ -103,7 +103,7 @@ cargo test
 ```
 
 To call `build_graph()` with a live model, set `OPENAI_BASE_URL`, `OPENAI_MODEL`, and `OPENAI_API_KEY` or `OPENAI_API_KEY_FILE`. The example code reads these values from the process environment. Each project uses `GenericFakeChatModel` for its offline test.
-The template manifests resolve the public repository's current `main` branch. For a reproducible project, add `rev = "<commit-sha>"` to the harness dependency in the copied `Cargo.toml`. The repository's `tools/check.sh` applies a local Cargo patch while testing templates from a source checkout.
+The template manifests depend on the latest crates.io release of `quantum-agent-harness` and on the `quantum-agent` release it is built on. `tools/check.sh` requires those versions to match the workspace and tests each template against this checkout through a Cargo patch, so a template on `main` can use an API that is not released yet. Copy templates from the release tag you depend on, such as `git clone --branch v0.0.3`, to get matching code.
 
 ## Repository guide
 

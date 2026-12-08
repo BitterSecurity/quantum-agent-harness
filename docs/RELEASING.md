@@ -10,8 +10,10 @@ checks version changes but has no registry credentials or publish step.
    latest `main`. Use a stable `X.Y.Z` version greater than the version on `main`.
 2. Set `workspace.package.version` in `Cargo.toml` to that version. Update the
    README installation example and identify the proposed version under
-   Unreleased in `CHANGELOG.md`. Run `cargo update --workspace` and commit
-   `Cargo.lock`.
+   Unreleased in `CHANGELOG.md`. Set `quantum-agent-harness` in each
+   `templates/*/Cargo.toml` to the same version, and set `quantum-agent` to the
+   workspace's `quantum-agent` version. `tools/check.sh` fails until they match.
+   Run `cargo update --workspace` and commit `Cargo.lock`.
 3. Confirm that every Quantum Agent dependency's exact `version` exists on
    crates.io. The source workspace may pin a public Git commit for development;
    Cargo's packaged manifest uses the matching registry versions. Release
