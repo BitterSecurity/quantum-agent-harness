@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Make the templates depend on the crates.io releases of `quantum-agent-harness` and `quantum-agent` instead of the Git default branch. `tools/check.sh` requires their versions to match the workspace and tests them against this checkout through a Cargo patch. Scaffolding these templates with `quantum-agent new` requires a CLI release that understands crates.io template dependencies.
+- Make the templates depend on the crates.io releases of `quantum-agent-harness` and `quantum-agent` instead of the Git default branch. `tools/check.sh` requires their versions to match the workspace and tests them against this checkout through a Cargo patch. Scaffolding these templates with `quantum-agent new` requires a CLI release that understands crates.io template dependencies. See [PR #15](https://github.com/BitterSecurity/quantum-agent-harness/pull/15).
 - Move the runnable examples to `examples/` and the file-agent comparison to `examples/fs-agent/` as workspace members tested against this checkout, check the README example with a test, rename `tools/consumer-check.sh` to `tools/template-check.sh`, and rename the changelog file to `CHANGELOG.md` in [PR #14](https://github.com/BitterSecurity/quantum-agent-harness/pull/14).
 - Record the verified 0.0.3 publication and registry consumer in [PR #12](https://github.com/BitterSecurity/quantum-agent-harness/pull/12).
 
