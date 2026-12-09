@@ -1,5 +1,11 @@
 # Quantum Agent Harness
 
+> [!IMPORTANT]
+> This repository moved into [BitterSecurity/quantum-agent](https://github.com/BitterSecurity/quantum-agent), where the
+> harness lives in [`crates/quantum-agent-harness`](https://github.com/BitterSecurity/quantum-agent/tree/main/crates/quantum-agent-harness)
+> with its full history. This repository is archived. The crate name `quantum-agent-harness` on crates.io is unchanged.
+> The templates here stay readable for `quantum-agent` CLI 0.0.1.
+
 Quantum Agent Harness adds tools and middleware to [Quantum Agent](https://github.com/BitterSecurity/quantum-agent). `create_quantum_agent` builds a model loop from the parts you provide. It starts with no tools. Add file, shell, or browser tools when the application needs them.
 
 You can also build a graph directly and use Harness tools in its nodes. The [Quantum Agent graph example](https://github.com/BitterSecurity/quantum-agent/blob/main/examples/src/bin/graph_api.rs) shows typed state, nodes, and conditional edges.
